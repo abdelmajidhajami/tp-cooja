@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP1 — Simulation d'un réseau de capteurs sous Cooja/Contiki-NG (VM Ubuntu)</title>
+<meta name="description" content="Support de TP pas à pas : simulation d'un réseau RPL sous Cooja/Contiki-NG sur machine virtuelle Ubuntu (variante WSL 2 en annexe). LST SIOC.">
+<style>
+:root{
+  --navy:#1F3860; --gold:#D68910; --blue:#4472C4; --bg:#ffffff; --fg:#1d2433; --muted:#5a6275;
+  --card:#f5f7fb; --line:#d9dfec; --code-bg:#2B2B2B; --code-fg:#D4D4D4;
+  --ok-bg:#E7F0E9; --ok-line:#2e7d4f; --note-bg:#fbf6ea; --head:#1F3860;
+  --serif:Cambria,Georgia,"Times New Roman",serif; --sans:Calibri,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --mono:Consolas,"JetBrains Mono","DejaVu Sans Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12161f;--fg:#e4e8f1;--muted:#a3abbd;--card:#1a2030;--line:#2c3550;--ok-bg:#16291f;--ok-line:#4caf7a;--note-bg:#2a2518;--head:#9db8e8;--blue:#7ea3e6;--code-bg:#0c0f16}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 var(--sans)}
+a{color:var(--blue)}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:1.4rem 1rem 2rem 1.2rem;border-right:1px solid var(--line);font-size:.92rem}
+nav.toc .brand{font:700 .8rem var(--sans);letter-spacing:.08em;color:var(--gold);text-transform:uppercase;margin-bottom:.6rem}
+nav.toc ul{list-style:none;margin:0;padding:0}
+nav.toc li a{display:block;padding:.28rem .6rem;border-left:3px solid transparent;color:var(--fg);text-decoration:none;border-radius:0 6px 6px 0}
+nav.toc li a:hover{background:var(--card)}
+nav.toc li a.active{border-left-color:var(--gold);background:var(--card);font-weight:600}
+nav.toc li.sub a{padding-left:1.4rem;font-size:.86rem;color:var(--muted)}
+nav.toc li.sep{margin-top:.6rem;border-top:1px solid var(--line);padding-top:.4rem}
+.progress{margin:1rem 0 .2rem;font-size:.82rem;color:var(--muted)}
+.bar{height:7px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:.25rem}
+.bar i{display:block;height:100%;width:0;background:var(--ok-line);transition:width .3s}
+main{padding:2rem clamp(1rem,4vw,3rem) 4rem;min-width:0;max-width:62rem}
+header.hero{text-align:center;margin-bottom:1.6rem}
+.kicker{font:700 .85rem var(--sans);letter-spacing:.14em;color:var(--blue);text-transform:uppercase}
+h1{font:700 2.1rem/1.2 var(--serif);color:var(--head);margin:.3rem 0 .5rem}
+.subtitle{font-style:italic;color:var(--muted);margin:0}
+h2{font:700 1.55rem/1.25 var(--serif);color:var(--head);margin:2.6rem 0 .8rem;padding-bottom:.35rem;border-bottom:3px solid var(--gold)}
+h3{font:700 1.2rem var(--serif);color:var(--blue);margin:1.8rem 0 .5rem}
+h2 .dur{font:600 .9rem var(--sans);color:var(--muted);white-space:nowrap}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.7rem;margin:1rem 0 1.4rem}
+.info div{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:8px;padding:.7rem .9rem;font-size:.95rem}
+.info b{display:block;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:.15rem}
+p{margin:.6rem 0}
+code{font:.88em var(--mono);background:var(--card);border:1px solid var(--line);padding:.05em .35em;border-radius:4px;overflow-wrap:anywhere}
+.menu{font-weight:600}
+kbd{font:.82em var(--mono);background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:.05em .4em;white-space:nowrap}
+.pre-wrap{position:relative;margin:.8rem 0}
+pre{margin:0;background:var(--code-bg);color:var(--code-fg);padding:.9rem 1rem;border-radius:8px;overflow:auto;font:.88rem/1.5 var(--mono);tab-size:4}
+pre code{background:none;border:0;padding:0;color:inherit;font:inherit;overflow-wrap:normal}
+button.copy{position:absolute;top:.4rem;right:.4rem;font:600 .75rem var(--sans);background:#ffffff1f;color:#e8e8e8;border:1px solid #ffffff40;border-radius:5px;padding:.2rem .55rem;cursor:pointer}
+button.copy:hover{background:#ffffff40}
+.note{background:var(--note-bg);border-left:4px solid var(--gold);padding:.55rem .9rem;border-radius:0 8px 8px 0;font-size:.95rem;color:var(--muted);font-style:italic;margin:.7rem 0}
+.note.plain{font-style:normal}
+.check{background:var(--ok-bg);border-left:5px solid var(--ok-line);border-radius:0 8px 8px 0;padding:.7rem .9rem;margin:1rem 0}
+.check label{display:flex;gap:.7rem;align-items:flex-start;cursor:pointer}
+.check input{margin-top:.35rem;width:1.1rem;height:1.1rem;accent-color:var(--ok-line);flex:none}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:.8rem 0}
+ol.steps>li{counter-increment:s;position:relative;padding:.25rem 0 .25rem 2.3rem;margin:.25rem 0}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:.25rem;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--blue);color:#fff;font:700 .85rem/1.6rem var(--sans);text-align:center}
+ul{padding-left:1.4rem}
+li{margin:.25rem 0}
+figure{margin:1.2rem 0;text-align:center}
+figure img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+figcaption{font-size:.88rem;color:var(--muted);font-style:italic;margin-top:.3rem}
+.tablewrap{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+th{background:var(--card);color:var(--head)}
+td[contenteditable]{min-width:7rem;background:color-mix(in srgb,var(--note-bg) 55%,transparent)}
+td[contenteditable]:focus{outline:2px solid var(--blue)}
+.annex-banner{margin-top:3.5rem;padding:1rem 1.2rem;border-radius:10px;background:linear-gradient(135deg,var(--navy),#2d4f86);color:#fff}
+.annex-banner h2{color:#fff;border:0;margin:0;padding:0}
+.annex-banner p{margin:.3rem 0 0;opacity:.9}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);text-align:center}
+.menu-btn{display:none}
+@media (max-width:900px){
+  .layout{display:block}
+  nav.toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav.toc ul{display:none}
+  nav.toc.open ul{display:block}
+  .menu-btn{display:inline-block;font:600 .9rem var(--sans);background:var(--navy);color:#fff;border:0;border-radius:6px;padding:.35rem .8rem;cursor:pointer;margin-bottom:.4rem}
+  h1{font-size:1.7rem}
+}
+@media print{
+  nav.toc,button.copy,.menu-btn{display:none!important}
+  .layout{display:block}
+  body{font-size:11pt;background:#fff;color:#000}
+  main{padding:0;max-width:none}
+  pre{white-space:pre-wrap;border:1px solid #888}
+  h2,h3{break-after:avoid}
+  pre,.check,figure,table{break-inside:avoid}
+  .annex-banner{break-before:page;color:#000;background:none;border:2px solid var(--navy)}
+  .annex-banner h2{color:#000}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" id="toc" aria-label="Sommaire">
+  <div class="brand">TP1 — Cooja / Contiki-NG</div>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="toclist">Sommaire ☰</button>
+  <ul id="toclist">
+    <li><a href="#infos">Informations générales</a></li>
+    <li><a href="#objectifs">Objectifs</a></li>
+    <li><a href="#partie-a">Partie A — Installation</a></li>
+    <li class="sub"><a href="#a1">A.1 Vérification</a></li>
+    <li class="sub"><a href="#a2">A.2 Contiki-NG</a></li>
+    <li class="sub"><a href="#a3">A.3 Image Docker</a></li>
+    <li class="sub"><a href="#a4">A.4 Alias contiker</a></li>
+    <li class="sub"><a href="#a5">A.5 Test</a></li>
+    <li class="sub"><a href="#a6">A.6 Lancer Cooja</a></li>
+    <li><a href="#partie-b">Partie B — Réseau RPL</a></li>
+    <li class="sub"><a href="#b1">B.1 Nœud racine</a></li>
+    <li class="sub"><a href="#b2">B.2 Nœuds clients</a></li>
+    <li class="sub"><a href="#b3">B.3 Affichage</a></li>
+    <li class="sub"><a href="#b4">B.4 Lancement</a></li>
+    <li class="sub"><a href="#b5">B.5 Sorties</a></li>
+    <li class="sub"><a href="#b6">B.6 Convergence</a></li>
+    <li><a href="#partie-c">Partie C — Variations</a></li>
+    <li class="sub"><a href="#c1">C.1 Référence</a></li>
+    <li class="sub"><a href="#c2">C.2 Réseau dense</a></li>
+    <li class="sub"><a href="#c3">C.3 Liaison dégradée</a></li>
+    <li class="sub"><a href="#c4">C.4 Fréquence d'émission</a></li>
+    <li class="sub"><a href="#synthese">Synthèse comparative</a></li>
+    <li><a href="#partie-d">Partie D — Zigbee</a></li>
+    <li><a href="#depannage">Dépannage</a></li>
+    <li><a href="#livrable">Livrable attendu</a></li>
+    <li><a href="#references">Références</a></li>
+    <li class="sep"><a href="#annexe-wsl">Annexe — WSL 2</a></li>
+  </ul>
+  <div class="progress" id="progress" aria-live="polite">Points de contrôle validés : <b id="pcount">0</b> / <b id="ptotal">0</b><div class="bar"><i id="pbar"></i></div></div>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="kicker">Travaux pratiques</div>
+  <h1>Simulation d'un réseau de capteurs sous Cooja/Contiki-NG</h1>
+  <p class="subtitle">Support détaillé pas à pas — Module : Réseaux de Capteurs Sans Fil et Protocoles IoT — Licence Sciences et Techniques, filière SIOC</p>
+</header>
+
+<section id="infos">
+<h2>Informations générales</h2>
+<div class="info">
+  <div><b>Durée</b>4 heures</div>
+  <div><b>Environnement</b>100 % logiciel : machine virtuelle Ubuntu (Docker + Cooja/Contiki-NG), aucun matériel physique requis</div>
+  <div><b>Prérequis</b>VM Ubuntu fournie, avec Docker et Contiki-NG préinstallés ; connexion Internet conseillée au premier lancement de Cooja</div>
+  <div><b>Travail</b>Individuel</div>
+</div>
+<p>Ce support vous guide pas à pas dans la prise en main du simulateur Cooja et dans l'observation du fonctionnement du protocole de routage RPL, présenté au chapitre 2 du cours. Chaque étape indique précisément les commandes à exécuter ou les menus à utiliser, et un point de contrôle vous permet de vérifier que vous êtes sur la bonne voie avant de poursuivre.</p>
+<p class="note">Les schémas de ce support illustrant l'interface de Cooja sont des représentations schématiques destinées à vous orienter — ce ne sont pas des captures d'écran réelles du logiciel, dont l'apparence exacte peut varier légèrement selon la version installée. Fiez-vous avant tout aux noms de menus et aux libellés indiqués dans le texte.</p>
+</section>
+
+<section id="objectifs">
+<h2>Objectifs de la séance</h2>
+<ul>
+  <li>Installer et prendre en main l'environnement Cooja/Contiki-NG sur une machine virtuelle Ubuntu, via Docker ;</li>
+  <li>Construire une simulation d'un réseau RPL avec un nœud racine et plusieurs nœuds clients ;</li>
+  <li>Observer la formation du DODAG, la circulation des messages, et le comportement du routage à travers les panneaux Network, Mote output et Timeline ;</li>
+  <li>Faire varier des paramètres réseau (densité, pertes radio, fréquence d'émission) et analyser leur impact ;</li>
+  <li>Relier, de façon conceptuelle, le mécanisme d'association observé au principe d'association à un coordinateur Zigbee (chapitre 3).</li>
+</ul>
+</section>
+
+<!-- ================= PARTIE A ================= -->
+<section id="partie-a">
+<h2>Partie A — Installation et prise en main de Cooja <span class="dur">(≈ 45 min)</span></h2>
+
+<h3 id="a1">A.1 Vérification de l'environnement</h3>
+<p>Ouvrez un terminal dans la machine virtuelle Ubuntu. Vérifiez que Docker et Git sont installés, que votre utilisateur appartient au groupe <code>docker</code> et que la session graphique est prête :</p>
+<pre><code>docker --version
+git --version
+
+groups | grep docker
+echo $XDG_SESSION_TYPE $DISPLAY</code></pre>
+<p class="note">Si l'une de ces commandes échoue, ou si le mot <code>docker</code> n'apparaît pas dans la liste de vos groupes, signalez-le avant de poursuivre : l'ensemble de la séance repose sur ces outils. La dernière commande doit afficher <code>x11</code> ou <code>wayland</code>, suivi d'un nom d'écran du type <code>:0</code>.</p>
+
+<h3 id="a2">A.2 Récupération de Contiki-NG</h3>
+<p>Dans la VM fournie, le dossier <code>~/contiki-ng</code> existe déjà : vérifiez-le avec <code>ls ~/contiki-ng</code>, puis passez à A.3. Sinon, clonez le dépôt officiel de Contiki-NG dans votre dossier personnel et initialisez ses sous-modules (dont Cooja fait partie) :</p>
+<pre><code>cd ~
+git clone https://github.com/contiki-ng/contiki-ng.git
+cd contiki-ng
+git submodule update --init --recursive</code></pre>
+<p class="note">La récupération des sous-modules peut prendre plusieurs minutes selon la connexion réseau.</p>
+
+<h3 id="a3">A.3 Téléchargement de l'image Docker officielle</h3>
+<pre><code>docker pull contiker/contiki-ng</code></pre>
+<p class="note">Dans la VM fournie, l'image est déjà présente (vérifiez avec <code>docker images</code>) : cette étape peut alors être ignorée.</p>
+
+<h3 id="a4">A.4 Création de l'alias <code>contiker</code></h3>
+<p>Cet alias simplifie le lancement d'un conteneur préconfiguré, avec accès à votre copie locale de Contiki-NG et à votre serveur d'affichage graphique (nécessaire pour Cooja). Ouvrez votre fichier <code>~/.bashrc</code> avec <code>nano ~/.bashrc</code>, collez à la fin les lignes ci-dessous <strong>en une seule fois</strong>, enregistrez (<kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Entrée</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>), puis exécutez <code>source ~/.bashrc</code> :</p>
+<pre><code>export CNG_PATH="$HOME/contiki-ng"
+alias contiker='docker run --privileged \
+    --sysctl net.ipv6.conf.all.disable_ipv6=0 \
+    --mount type=bind,source=$CNG_PATH,destination=/home/user/contiki-ng \
+    -e DISPLAY=$DISPLAY -e LOCAL_UID=$(id -u $USER) -e LOCAL_GID=$(id -g $USER) \
+    -v /tmp/.X11-unix:/tmp/.X11-unix \
+    -ti contiker/contiki-ng'</code></pre>
+<p class="note">Le chemin <code>CNG_PATH</code> doit être absolu, comme ici : ne le remplacez pas par <code>$(pwd)</code>, qui dépend du dossier courant. Si votre dossier Contiki-NG se trouve ailleurs, adaptez la première ligne. Vérifiez avec <code>echo $CNG_PATH</code>.</p>
+
+<h3 id="a5">A.5 Test de l'environnement</h3>
+<p>Vérifiez que le conteneur démarre correctement et voit bien les exemples Contiki-NG :</p>
+<pre><code>contiker bash -c "ls examples"</code></pre>
+<div class="check"><label><input type="checkbox" data-id="pc-a5"><span><strong>✓ Point de contrôle — La commande doit afficher une liste de dossiers d'exemples, parmi lesquels <code>rpl-udp</code> et <code>hello-world</code>.</strong></span></label></div>
+
+<h3 id="a6">A.6 Premier lancement de Cooja</h3>
+<p>Depuis un terminal, à la racine de <code>contiki-ng</code>, lancez :</p>
+<pre><code>contiker cooja</code></pre>
+<p class="note">Le tout premier lancement peut prendre plusieurs minutes (téléchargement des dépendances Gradle à l'intérieur du conteneur). Les lancements suivants seront beaucoup plus rapides. Une fenêtre Cooja doit s'ouvrir sur votre écran.</p>
+<p class="note">Si la fenêtre Cooja ne s'ouvre pas alors que la commande ne signale pas d'erreur, tapez <code>xhost +local:</code> dans le terminal de la VM, puis relancez <code>contiker cooja</code> (session Ubuntu en Wayland).</p>
+<figure>
+  <img src="images/cooja-interface.png" alt="Schéma de la fenêtre Cooja avec ses panneaux : Network, Simulation control, Notes, Mote output et Timeline" width="1610" height="1168" loading="lazy">
+  <figcaption>Aperçu schématique de la fenêtre Cooja (disposition par défaut des panneaux) — illustration, pas une capture d'écran réelle.</figcaption>
+</figure>
+
+<h3>Créer votre première simulation (hello-world)</h3>
+<ol class="steps">
+  <li>Dans le menu, allez dans <span class="menu">File &gt; New Simulation</span>. Donnez un nom (par exemple « TP1-hello ») puis cliquez sur <strong>Create</strong>.</li>
+  <li>Allez dans <span class="menu">Motes &gt; Add motes &gt; Create new mote type &gt; Cooja mote</span>.</li>
+  <li>Dans le sélecteur de fichier, choisissez <code>examples/hello-world/hello-world.c</code>, puis cliquez sur <strong>Compile</strong>.</li>
+  <li>Une fois la compilation terminée (message de succès affiché), cliquez sur <strong>Create</strong>. Lorsqu'on vous demande le nombre de nœuds à créer, indiquez <strong>1</strong>.</li>
+  <li>Dans le panneau <em>Simulation control</em>, cliquez sur <strong>Start</strong> (ou le raccourci <kbd>Ctrl</kbd>+<kbd>S</kbd>).</li>
+  <li>Patientez quelques secondes puis cliquez sur <strong>Pause</strong>.</li>
+</ol>
+<div class="check"><label><input type="checkbox" data-id="pc-hello"><span><strong>✓ Point de contrôle — Le panneau <em>Mote output</em> doit afficher une ligne contenant le texte « Hello, world ». Si c'est le cas, votre environnement fonctionne correctement et vous pouvez passer à la partie B.</strong></span></label></div>
+</section>
+
+<!-- ================= PARTIE B ================= -->
+<section id="partie-b">
+<h2>Partie B — Simulation d'un réseau RPL (rpl-udp) <span class="dur">(≈ 1 h 30)</span></h2>
+<p>L'exemple <code>examples/rpl-udp</code> fourni par Contiki-NG construit un réseau RPL autonome (sans passerelle vers l'extérieur) : un nœud racine qui fait aussi office de serveur UDP (<code>udp-server.c</code>), et plusieurs nœuds clients qui lui envoient périodiquement une requête (<code>udp-client.c</code>). Le nœud racine répond systématiquement, ce qui permet d'observer facilement les échanges dans les deux sens.</p>
+<p>Créez une nouvelle simulation (<span class="menu">File &gt; New Simulation</span>, par exemple « TP1-rpl ») avant de continuer.</p>
+
+<h3 id="b1">B.1 Création du nœud racine</h3>
+<ol class="steps">
+  <li><span class="menu">Motes &gt; Add motes &gt; Create new mote type &gt; Cooja mote</span>.</li>
+  <li>Sélectionnez <code>examples/rpl-udp/udp-server.c</code>, puis <strong>Compile</strong>.</li>
+  <li>Cliquez sur <strong>Create</strong> et indiquez <strong>1</strong> nœud. Placez-le, si on vous le demande, au centre de la zone de simulation.</li>
+</ol>
+<p class="note">Ce nœud n'a besoin d'aucune commande manuelle pour devenir racine du DODAG : le code appelle automatiquement <code>NETSTACK_ROUTING.root_start()</code> au démarrage.</p>
+
+<h3 id="b2">B.2 Création des nœuds clients</h3>
+<p>Avant de créer ce type de mote, vérifiez la période d'émission des clients, qui sert de référence pour toute la séance. Dans un terminal de la VM (pas dans le conteneur) :</p>
+<pre><code>grep -n "define SEND_INTERVAL" ~/contiki-ng/examples/rpl-udp/udp-client.c</code></pre>
+<p class="note">La ligne doit contenir <code>(10 * CLOCK_SECOND)</code>, soit un envoi toutes les 10 secondes. Si la valeur est différente, éditez le fichier (<code>nano ~/contiki-ng/examples/rpl-udp/udp-client.c</code>) pour la ramener à <code>(10 * CLOCK_SECOND)</code>, enregistrez, puis continuez.</p>
+<ol class="steps">
+  <li><span class="menu">Motes &gt; Add motes &gt; Create new mote type &gt; Cooja mote</span>.</li>
+  <li>Sélectionnez <code>examples/rpl-udp/udp-client.c</code>, puis <strong>Compile</strong>.</li>
+  <li>Cliquez sur <strong>Create</strong> et indiquez <strong>8</strong> nœuds. Acceptez le positionnement aléatoire proposé, ou répartissez-les manuellement autour du nœud racine sur une zone d'une centaine de mètres de côté.</li>
+</ol>
+
+<h3 id="b3">B.3 Configuration de l'affichage du réseau</h3>
+<ol class="steps">
+  <li>Dans le panneau <em>Network</em>, ouvrez le menu <strong>View</strong> et cochez <strong>Mote IDs</strong> pour afficher le numéro de chaque nœud.</li>
+  <li>Toujours dans <strong>View</strong>, activez l'habillage radio (<em>skin</em>) <strong>UDGM Distance Loss</strong> si ce n'est pas déjà le cas : il fait apparaître, lorsque vous cliquez sur un nœud, son rayon de portée (en vert) et son rayon d'interférence (en gris).</li>
+</ol>
+<figure>
+  <img src="images/dodag-topologie.png" alt="Schéma d'une topologie DODAG plausible : un nœud racine au centre et sept nœuds clients reliés à leur parent" width="1223" height="1289" loading="lazy">
+  <figcaption>Exemple plausible de topologie DODAG dans le panneau Network — illustration : la vôtre différera selon le placement aléatoire des nœuds.</figcaption>
+</figure>
+
+<h3 id="b4">B.4 Lancement de la simulation</h3>
+<ol class="steps">
+  <li>Dans <em>Simulation control</em>, cliquez sur <strong>Start</strong>.</li>
+  <li>Laissez tourner la simulation pendant l'équivalent d'environ <strong>2 à 3 minutes de temps simulé</strong> (visible dans le panneau <em>Simulation control</em>), puis cliquez sur <strong>Pause</strong>.</li>
+</ol>
+
+<h3 id="b5">B.5 Lecture des sorties</h3>
+<p>Dans le panneau <em>Mote output</em>, tapez <code>App</code> dans le champ de filtre situé en bas du panneau puis validez : seuls les messages applicatifs (émis par le module de log « App » commun à <code>udp-server.c</code> et <code>udp-client.c</code>) seront affichés.</p>
+<p>Vous devriez voir apparaître des lignes de deux types :</p>
+<ul>
+  <li><strong>côté client :</strong> <code>Sending request N to fd00::...</code>, puis périodiquement une ligne récapitulative <code>Tx/Rx/MissedTx: x/y/z</code> tous les 10 envois ;</li>
+  <li><strong>côté racine :</strong> <code>Received request 'hello N' from ...</code> suivi de <code>Sending response.</code></li>
+</ul>
+<p>Cliquez sur un message dans <em>Mote output</em> puis appuyez sur la barre d'espace : cela synchronise le panneau <em>Timeline</em> sur l'instant correspondant. Dans la Timeline, les rectangles <strong>bleus</strong> représentent une émission (TX), les <strong>verts</strong> une réception (RX), et les <strong>rouges</strong> une collision. Vous pouvez zoomer avec <kbd>Ctrl</kbd> + molette de la souris.</p>
+
+<h3 id="b6">B.6 Vérification de la convergence du DODAG</h3>
+<p>Juste après le démarrage, il est normal de voir certains clients afficher « Not reachable yet » : le DODAG n'est pas encore formé. Au fur et à mesure que les messages DIO (<em>DODAG Information Object</em>) se propagent depuis la racine, chaque client rejoint le réseau et son compteur MissedTx cesse d'augmenter.</p>
+<div class="check"><label><input type="checkbox" data-id="pc-b6"><span><strong>✓ Point de contrôle — Après 2 à 3 minutes simulées, tous les nœuds clients doivent afficher un compteur Tx qui progresse régulièrement et un MissedTx qui n'augmente plus. Si un nœud reste bloqué sur « Not reachable yet » au-delà de cette durée, consultez la section <a href="#depannage">Dépannage</a> en fin de support.</strong></span></label></div>
+<p>Enregistrez cette simulation de référence : <span class="menu">File &gt; Save simulation as...</span>, par exemple sous le nom <code>tp1-rpl.csc</code> dans votre dossier personnel. Vous pourrez la rouvrir avec <span class="menu">File &gt; Open simulation</span> pour revenir à ce point de départ.</p>
+</section>
+
+<!-- ================= PARTIE C ================= -->
+<section id="partie-c">
+<h2>Partie C — Variation de paramètres et analyse comparative <span class="dur">(≈ 1 h 15)</span></h2>
+<p>Vous allez maintenant comparer quatre scénarios en modifiant, à chaque fois, <strong>un seul paramètre</strong> par rapport au scénario de référence construit en partie B. Pour chaque scénario, notez le nombre de messages Tx/Rx/MissedTx d'un nœud représentatif après 2 minutes simulées, ainsi que vos observations sur la Timeline (proportion de rectangles rouges, régularité des transmissions).</p>
+
+<h3 id="c1">C.1 Scénario de référence (baseline)</h3>
+<p>Il s'agit de la simulation construite en partie B (8 clients, portée et pertes radio par défaut, envoi toutes les 10 secondes). Notez vos résultats de référence avant de passer au scénario suivant.</p>
+
+<h3 id="c2">C.2 Scénario « réseau dense »</h3>
+<ol class="steps">
+  <li>Sans recréer de simulation, allez dans <span class="menu">Motes &gt; Add motes</span> et sélectionnez le type <code>udp-client</code> déjà créé (plutôt que de recréer un nouveau type de mote).</li>
+  <li>Ajoutez <strong>12 nœuds</strong> supplémentaires (vous devez arriver à 20 clients au total).</li>
+  <li>Remettez la simulation à zéro (<strong>Reload</strong>) puis lancez-la (<strong>Start</strong>) et laissez tourner 2 à 3 minutes. Si les nœuds ajoutés disparaissent après le Reload, ajoutez-les de nouveau, ou enregistrez la simulation à 20 clients (<span class="menu">File &gt; Save simulation as...</span>) avant de la relancer.</li>
+</ol>
+<p>Observez en particulier l'évolution du nombre de rectangles rouges (collisions) dans la Timeline par rapport au scénario de référence.</p>
+
+<h3 id="c3">C.3 Scénario « liaison dégradée »</h3>
+<p>Revenez à une simulation à 8 clients (rouvrez la simulation enregistrée en B.6, avec <span class="menu">File &gt; Open simulation</span>). Dans le panneau <em>Network</em>, l'habillage UDGM Distance Loss affiche de petits réglages (<em>TX range, INT range, TX ratio, RX ratio</em>) : réduisez TX ratio et RX ratio à une valeur de l'ordre de 60 à 70 %, directement pendant que la simulation tourne.</p>
+<ol class="steps">
+  <li>Réduisez les deux ratios (TX ratio et RX ratio) à environ <strong>65 %</strong>.</li>
+  <li>Relancez la simulation (<strong>Start</strong>) et laissez tourner 2 à 3 minutes.</li>
+</ol>
+<p>Comparez le nombre de MissedTx et l'aspect de la Timeline (davantage de rectangles rouges, retransmissions plus fréquentes) au scénario de référence.</p>
+
+<h3 id="c4">C.4 Scénario « fréquence d'émission »</h3>
+<p>Le fichier <code>examples/rpl-udp/udp-client.c</code> définit la période d'émission via la constante <code>SEND_INTERVAL</code> (10 secondes par défaut). Vous allez la modifier pour observer son effet sur l'activité radio, qui constitue un indicateur indirect de consommation énergétique (chapitre 4, §4.2.3) : plus le réseau émet souvent, plus le récepteur radio doit rester actif.</p>
+<ol class="steps">
+  <li>Dans un terminal <strong>de la VM</strong> (et non dans le conteneur : le dossier <code>~/contiki-ng</code> est partagé avec lui), ouvrez le fichier : <code>nano ~/contiki-ng/examples/rpl-udp/udp-client.c</code></li>
+  <li>Remplacez la ligne <code>#define SEND_INTERVAL (10 * CLOCK_SECOND)</code> par <code>#define SEND_INTERVAL (2 * CLOCK_SECOND)</code>, puis enregistrez (<kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Entrée</kbd>) et quittez (<kbd>Ctrl</kbd>+<kbd>X</kbd>).</li>
+  <li>Dans Cooja, recréez le type de mote <code>udp-client</code> (<span class="menu">Motes &gt; Add motes &gt; Create new mote type &gt; Cooja mote</span> &gt; <code>udp-client.c</code> &gt; <strong>Compile</strong> &gt; <strong>Create</strong>) pour prendre en compte la modification, avec de nouveau 8 nœuds.</li>
+  <li>Relancez la simulation et comparez la densité de rectangles bleus/verts dans la Timeline au scénario de référence.</li>
+  <li>À la fin de la séance, pour revenir au fichier d'origine : <code>cd ~/contiki-ng</code> puis <code>git checkout examples/rpl-udp/udp-client.c</code></li>
+</ol>
+<p class="note">Pour aller plus loin (optionnel) : Contiki-NG fournit un module de mesure logicielle de la consommation, <em>Energest</em>, qui permet de quantifier précisément le temps passé par le CPU et la radio dans chaque état (actif, veille, réception, émission). Sa mise en œuvre dépasse le cadre de cette première séance ; elle est documentée dans le tutoriel officiel « Energy monitoring » du projet Contiki-NG.</p>
+
+<h3 id="synthese">Synthèse comparative</h3>
+<p>Complétez le tableau suivant à partir de vos observations (ligne de référence déjà indiquée à titre d'exemple). Les cellules grisées sont modifiables ; vos saisies sont conservées dans ce navigateur.</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Scénario</th><th>Nb clients</th><th>Paramètre modifié</th><th>Tx/Rx/MissedTx observés</th><th>Observation Timeline</th></tr></thead>
+  <tbody>
+    <tr><td>Référence (baseline)</td><td>8</td><td>—</td><td contenteditable="true" data-id="s1a">...</td><td contenteditable="true" data-id="s1b">...</td></tr>
+    <tr><td>Réseau dense</td><td>20</td><td>Nombre de nœuds</td><td contenteditable="true" data-id="s2a">...</td><td contenteditable="true" data-id="s2b">...</td></tr>
+    <tr><td>Liaison dégradée</td><td>8</td><td>TX/RX ratio ≈ 65 %</td><td contenteditable="true" data-id="s3a">...</td><td contenteditable="true" data-id="s3b">...</td></tr>
+    <tr><td>Fréquence d'émission</td><td>8</td><td>SEND_INTERVAL = 2 s</td><td contenteditable="true" data-id="s4a">...</td><td contenteditable="true" data-id="s4b">...</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<!-- ================= PARTIE D ================= -->
+<section id="partie-d">
+<h2>Partie D — Lien conceptuel avec Zigbee <span class="dur">(≈ 15 min)</span></h2>
+<p>Le mécanisme observé dans cette séance — un nœud racine qui construit le réseau et diffuse des messages DIO, des nœuds qui rejoignent le DODAG en choisissant le voisin offrant le meilleur rang — présente une parenté conceptuelle avec le processus d'association à un coordinateur Zigbee étudié au chapitre 3 (§3.1.1) et détaillé au chapitre 4 (§4.1.1, Figure 4.2) : dans les deux cas, un nœud central initie le réseau, et les nœuds périphériques s'y rattachent selon un critère de qualité de liaison plutôt que par une simple proximité géographique.</p>
+<ul>
+  <li><strong>Question de réflexion :</strong> dans RPL, le critère de choix du parent est le rang (dérivé de la fonction objectif, par exemple MRHOF). En Zigbee, quel élément joue un rôle analogue lors de l'association à un routeur plutôt qu'à un autre ?</li>
+  <li><strong>Question de réflexion :</strong> à la différence de RPL, l'association Zigbee implique une étape d'authentification (clé de liaison, chapitre 4 §4.1.1). Pourquoi RPL, tel qu'observé dans cette séance, n'en a-t-il pas besoin ?</li>
+</ul>
+</section>
+
+<!-- ================= DEPANNAGE ================= -->
+<section id="depannage">
+<h2>Dépannage</h2>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Symptôme</th><th>Cause probable</th><th>Solution</th></tr></thead>
+  <tbody>
+    <tr><td>La fenêtre Cooja ne s'affiche pas</td><td>Le conteneur n'a pas accès à votre serveur d'affichage (X11), notamment en session Ubuntu Wayland</td><td>Vérifiez que la variable <code>DISPLAY</code> est définie (<code>echo $DISPLAY</code>) et que l'alias la transmet au conteneur ; puis tapez <code>xhost +local:</code> dans un terminal de la VM et relancez <code>contiker cooja</code></td></tr>
+    <tr><td>Premier lancement très long</td><td>Téléchargement des dépendances Gradle à l'intérieur du conteneur</td><td>Comportement normal au premier lancement ; patientez, les lancements suivants seront rapides</td></tr>
+    <tr><td>Un client reste bloqué sur « Not reachable yet »</td><td>Le nœud est hors de portée radio du reste du réseau, ou la simulation n'a pas assez tourné</td><td>Vérifiez sa position dans le panneau Network (doit être dans le cercle vert d'un autre nœud) ; laissez tourner la simulation plus longtemps</td></tr>
+    <tr><td>Le fichier .c ne compile pas après modification</td><td>Erreur de syntaxe introduite lors de l'édition (partie C.4)</td><td>Relisez attentivement la ligne modifiée ; comparez-la avec la ligne d'origine indiquée dans ce support</td></tr>
+    <tr><td><code>docker: permission denied</code></td><td>Votre utilisateur n'appartient pas au groupe docker</td><td><code>sudo usermod -aG docker &lt;votre-utilisateur&gt;</code>, puis déconnectez-vous et reconnectez-vous</td></tr>
+    <tr><td>Le dossier examples est vide (ou absent) dans le conteneur</td><td><code>CNG_PATH</code> est vide ou ne désigne pas le dossier contiki-ng (alias défini avec <code>$(pwd)</code> depuis un autre dossier)</td><td><code>echo $CNG_PATH</code> doit afficher <code>/home/&lt;votre-utilisateur&gt;/contiki-ng</code> ; corrigez la ligne <code>export</code> dans <code>~/.bashrc</code>, puis <code>source ~/.bashrc</code></td></tr>
+    <tr><td><code>Cannot connect to the Docker daemon</code></td><td>Le service Docker n'est pas démarré</td><td><code>sudo systemctl start docker</code> ; vérifiez avec <code>systemctl status docker</code></td></tr>
+    <tr><td><code>hello-world.c</code> introuvable dans le sélecteur de fichier</td><td>Mauvais chemin saisi</td><td>Le fichier est <code>examples/hello-world/hello-world.c</code> (dans le dossier <code>hello-world</code>)</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="livrable">
+<h2>Livrable attendu</h2>
+<p>À l'issue de la séance, vous remettrez un document court comprenant :</p>
+<ul>
+  <li>Deux captures d'écran réelles (prises depuis votre propre session Cooja, avec la touche <kbd>Impr. écran</kbd> ou l'outil Capture d'écran d'Ubuntu) : l'une du scénario de référence, l'autre du scénario « réseau dense » ou « liaison dégradée » au choix, montrant le panneau Network et un extrait du Mote output ;</li>
+  <li>Le tableau de synthèse comparative de la partie C, complété ;</li>
+  <li>Une réponse brève (3 à 5 lignes) à chacune des deux questions de réflexion de la partie D.</li>
+</ul>
+</section>
+
+<section id="references">
+<h2>Références</h2>
+<ul>
+  <li><em>Running Contiki-NG in Cooja</em> — documentation officielle Contiki-NG.</li>
+  <li><em>Running a RPL network in Cooja</em> — documentation officielle Contiki-NG.</li>
+  <li><em>RPL</em> — documentation officielle Contiki-NG (mécanisme DIO/DAO, rpl-status, rpl-set-root).</li>
+  <li><code>examples/rpl-udp</code> — code source commenté, dépôt GitHub <a href="https://github.com/contiki-ng/contiki-ng" rel="noopener">contiki-ng/contiki-ng</a>.</li>
+  <li><em>Docker</em> — guide d'installation officiel Contiki-NG (alias <code>contiker</code>, image <code>contiker/contiki-ng</code>).</li>
+  <li><em>Docker — Install Docker Engine on Ubuntu</em> (documentation Docker) ; <em>Windows Subsystem for Linux</em> — documentation Microsoft (installation de WSL, applications graphiques WSLg).</li>
+  <li><em>Energest</em> — documentation officielle Contiki-NG (estimation logicielle de la consommation d'énergie).</li>
+</ul>
+</section>
+
+<!-- ================= ANNEXE WSL ================= -->
+<section id="annexe-wsl">
+<div class="annex-banner">
+  <h2>Annexe — Variante pour Windows avec WSL 2 (travail personnel)</h2>
+  <p>Cette variante permet de refaire le TP chez vous, sur un PC Windows, sans machine virtuelle. Les commandes tapées dans Ubuntu sont celles du support ; seules l'installation de Docker et l'ouverture de la fenêtre Cooja diffèrent.</p>
+</div>
+
+<h3>W.1 Prérequis</h3>
+<ul>
+  <li>Windows 11, ou Windows 10 (version 22H2) à jour : WSL 2 et WSLg (fenêtres graphiques Linux) doivent être disponibles ;</li>
+  <li>virtualisation activée dans le BIOS/UEFI ;</li>
+  <li>8 Go de RAM recommandés et environ 30 Go d'espace disque libre.</li>
+</ul>
+
+<h3>W.2 Installer Ubuntu sous WSL 2</h3>
+<p>Ouvrez PowerShell en administrateur, puis lancez les commandes ci-dessous. Redémarrez si Windows le demande, puis ouvrez Ubuntu et créez votre nom d'utilisateur et votre mot de passe :</p>
+<pre><code>wsl --install -d Ubuntu
+wsl --update
+wsl -l -v</code></pre>
+<p class="note">La dernière commande doit indiquer <code>2</code> dans la colonne VERSION pour Ubuntu.</p>
+
+<h3>W.3 Vérifier que systemd est actif</h3>
+<p>Docker a besoin de systemd. Dans le terminal Ubuntu :</p>
+<pre><code>ps -p 1 -o comm=</code></pre>
+<p class="note">La commande doit afficher <code>systemd</code>. Sinon, ajoutez dans le fichier <code>/etc/wsl.conf</code> (<code>sudo nano /etc/wsl.conf</code>) les deux lignes <code>[boot]</code> et <code>systemd=true</code>, enregistrez, puis tapez <code>wsl --shutdown</code> dans PowerShell et rouvrez Ubuntu.</p>
+
+<h3>W.4 Installer Docker dans Ubuntu</h3>
+<p>Suivez la procédure « Install Docker Engine on Ubuntu » de la documentation officielle de Docker (paquet <code>docker-ce</code>, dépôt de Docker), comme pour une VM Ubuntu. Puis ajoutez votre utilisateur au groupe docker, fermez et rouvrez Ubuntu, et testez :</p>
+<pre><code>sudo usermod -aG docker $USER
+sudo systemctl enable --now docker
+docker run --rm hello-world</code></pre>
+<p class="note">Docker Desktop avec l'intégration WSL est une autre possibilité, selon les conditions de licence de votre établissement. Les étapes ci-dessous restent valables.</p>
+
+<h3>W.5 Travailler dans le système de fichiers Linux</h3>
+<p>Placez Contiki-NG dans votre dossier personnel Linux (<code>~</code>), et non dans un dossier Windows (<code>/mnt/c/...</code>) : la compilation y est beaucoup plus lente et les droits de fichiers posent problème. Reprenez ensuite les étapes <a href="#a2">A.2</a> et <a href="#a3">A.3</a> du support.</p>
+
+<h3>W.6 Alias <code>contiker</code> pour WSLg</h3>
+<p>Sous WSLg, le dossier <code>/tmp/.X11-unix</code> est un lien vers <code>/mnt/wslg/.X11-unix</code> : on monte directement ce dossier dans le conteneur. Ajoutez à la fin de <code>~/.bashrc</code> (à la place du bloc de l'étape <a href="#a4">A.4</a>), puis exécutez <code>source ~/.bashrc</code> :</p>
+<pre><code>export CNG_PATH="$HOME/contiki-ng"
+alias contiker='docker run --privileged \
+    --sysctl net.ipv6.conf.all.disable_ipv6=0 \
+    --mount type=bind,source=$CNG_PATH,destination=/home/user/contiki-ng \
+    -e DISPLAY=$DISPLAY -e LOCAL_UID=$(id -u $USER) -e LOCAL_GID=$(id -g $USER) \
+    -v /mnt/wslg/.X11-unix:/tmp/.X11-unix \
+    -ti contiker/contiki-ng'</code></pre>
+
+<h3>W.7 Lancer Cooja et poursuivre le TP</h3>
+<p>Tapez <code>contiker cooja</code> dans Ubuntu : la fenêtre de Cooja s'ouvre dans le bureau Windows. La suite du TP (<a href="#a5">A.5</a> à la fin) est identique ; pour éditer <code>udp-client.c</code>, utilisez <code>nano</code> dans Ubuntu ou, si vous utilisez Visual Studio Code avec l'extension WSL, <code>code ~/contiki-ng/examples/rpl-udp/udp-client.c</code>.</p>
+
+<h3>W.8 Dépannage spécifique à WSL</h3>
+<ul>
+  <li><strong>La fenêtre Cooja ne s'ouvre pas :</strong> exécutez <code>wsl --update</code> dans PowerShell, vérifiez <code>echo $DISPLAY</code> (valeur du type <code>:0</code>) et <code>ls /mnt/wslg/.X11-unix</code>, puis relancez <code>contiker cooja</code> ;</li>
+  <li><strong><code>Cannot connect to the Docker daemon</code> :</strong> vérifiez que systemd est actif (W.3) et lancez <code>sudo systemctl start docker</code> ;</li>
+  <li><strong>Compilation ou lancement très lents :</strong> votre dossier contiki-ng est probablement sous <code>/mnt/c</code> ; déplacez-le dans <code>~</code> (W.5) ;</li>
+  <li><strong>Aucun matériel physique n'est nécessaire :</strong> les cartes USB ne sont pas utilisées dans cette séance, il n'y a rien à configurer de ce côté.</li>
+</ul>
+</section>
+
+<footer>TP1 — Simulation d'un réseau de capteurs sous Cooja/Contiki-NG · version VM Ubuntu avec annexe WSL 2 · décembre 2026</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var store={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},
+             set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+  var KEY="tp1-cooja-vm:";
+
+  /* Boutons « Copier » sur les blocs de code */
+  document.querySelectorAll("pre").forEach(function(pre){
+    var wrap=document.createElement("div"); wrap.className="pre-wrap";
+    pre.parentNode.insertBefore(wrap,pre); wrap.appendChild(pre);
+    var b=document.createElement("button"); b.type="button"; b.className="copy"; b.textContent="Copier";
+    b.setAttribute("aria-label","Copier le bloc de code");
+    b.addEventListener("click",function(){
+      var txt=pre.innerText.replace(/\n$/,"");
+      function done(){b.textContent="Copié ✓"; setTimeout(function(){b.textContent="Copier"},1600)}
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,fallback)}else{fallback()}
+      function fallback(){var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){}document.body.removeChild(ta)}
+    });
+    wrap.appendChild(b);
+  });
+
+  /* Points de contrôle : progression mémorisée */
+  var boxes=[].slice.call(document.querySelectorAll(".check input[type=checkbox]"));
+  var pc=document.getElementById("pcount"), pt=document.getElementById("ptotal"), pb=document.getElementById("pbar");
+  function refresh(){
+    var n=boxes.filter(function(x){return x.checked}).length;
+    pc.textContent=n; pt.textContent=boxes.length; pb.style.width=(boxes.length?100*n/boxes.length:0)+"%";
+  }
+  boxes.forEach(function(x){
+    x.checked=store.get(KEY+x.dataset.id)==="1";
+    x.addEventListener("change",function(){store.set(KEY+x.dataset.id,x.checked?"1":"0");refresh()});
+  });
+  refresh();
+
+  /* Tableau de synthèse : saisies mémorisées */
+  document.querySelectorAll("td[contenteditable]").forEach(function(td){
+    var v=store.get(KEY+td.dataset.id); if(v!==null) td.textContent=v;
+    td.addEventListener("input",function(){store.set(KEY+td.dataset.id,td.textContent)});
+  });
+
+  /* Sommaire : section active et menu mobile */
+  var links=[].slice.call(document.querySelectorAll("nav.toc a[href^='#']"));
+  var map={}; links.forEach(function(a){map[a.getAttribute("href").slice(1)]=a});
+  var targets=links.map(function(a){return document.getElementById(a.getAttribute("href").slice(1))}).filter(Boolean);
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){ if(e.isIntersecting){ links.forEach(function(a){a.classList.remove("active")}); var a=map[e.target.id]; if(a)a.classList.add("active"); } });
+    },{rootMargin:"0px 0px -75% 0px"});
+    targets.forEach(function(t){io.observe(t)});
+  }
+  var btn=document.querySelector(".menu-btn"), toc=document.getElementById("toc");
+  btn.addEventListener("click",function(){var o=toc.classList.toggle("open");btn.setAttribute("aria-expanded",o)});
+  links.forEach(function(a){a.addEventListener("click",function(){toc.classList.remove("open");btn.setAttribute("aria-expanded","false")})});
+})();
+</script>
+</body>
+</html>
